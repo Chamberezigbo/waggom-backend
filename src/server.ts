@@ -1,12 +1,23 @@
-import dotenv from "dotenv";
-dotenv.config();
+// Must be the first import: ES module imports run before any code in this file.
+import "dotenv/config";
 
 import { prisma } from "./config/prisma.js";
 import app from "./app.js";
+import { ensureSections } from "./service/cmsService.js";
 
 async function main() {
   try {
     await prisma.$connect();
+
+    // Create any missing church website sections with their default content.
+    // Runs on every start (cPanel has no seed step); existing edits are kept.
+    try {
+      const created = await ensureSections();
+      if (created > 0) console.log(`CMS: created ${created} default section(s)`);
+    } catch (err) {
+      console.error("CMS: could not create default sections:", err);
+    }
+
     const port = Number(process.env.PORT ?? 3000);
     const server = app.listen(port, () => {
       console.log(`Server listening on ${port}`);

@@ -9,13 +9,15 @@ import admissionRouter from './router/admissionRouter.js';
 import eventRouter from './router/eventRouter.js';
 import studentRouter from './router/studentRouter.js'
 import contactRouter from './router/contactRouter.js'
+import cmsRouter from './router/cmsRouter.js'
+import newsRouter from './router/newsRouter.js'
 import { errorHandler } from "./middleware/errorHandler.js";
 
 const app = express();
 
 app.use(cors({
   origin: "*", // Change to your frontend URL in production, e.g. "https://your-frontend.com"
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
 }));
 
@@ -28,6 +30,8 @@ app.use('/api/testimonies', testimonyRouter);
 app.use('/api/admissions', admissionRouter);
 app.use('/api/events', eventRouter);
 app.use('/api/contact-us', contactRouter);
+app.use('/api/cms', cmsRouter);
+app.use('/api/news', newsRouter);
 app.use('/uploads', express.static('uploads', { 
   // Optional: force inline display for images
   setHeaders: (res, path) => {

@@ -9,6 +9,10 @@ export function errorHandler(
 ) {
   console.error('Unhandled error:', err); // <-- log everything for debugging
 
+  if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ success: false, message: 'File is too large (max 5 MB)' });
+  }
+
   if (
     err instanceof multer.MulterError ||
     (typeof err === 'object' &&
