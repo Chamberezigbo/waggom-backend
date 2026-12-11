@@ -8,6 +8,11 @@ const options = {
       version: "1.0.0",
       description: "Church Project API Documentation",
     },
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+      },
+    },
     servers: [
       {
         url: "http://localhost:3000",

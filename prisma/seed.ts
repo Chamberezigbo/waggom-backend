@@ -1,5 +1,6 @@
 import { prisma } from '../src/config/prisma.js';
 import * as bcrypt from 'bcrypt';
+import { ensureSections } from '../src/service/cmsService.js';
 
 
 
@@ -18,6 +19,9 @@ async function main() {
   });
 
   console.log('✅ Admin seeded:', email);
+
+  const created = await ensureSections();
+  console.log(`✅ CMS sections created: ${created}`);
 }
 
 main()

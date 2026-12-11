@@ -32,7 +32,20 @@ import {
     deleteAdmissionController
 } from '../../controller/admin/admissionAdminController.js';
 
+import {
+    getSchemasController,
+    listSectionsController,
+    getSectionController,
+    updateSectionController,
+    resetSectionController,
+    reorderSectionsController,
+    uploadMediaController,
+    listMediaController,
+    deleteMediaController
+} from '../../controller/admin/cmsAdminController.js';
+
 import { requireAdmin } from '../../middleware/auth.js';
+import { imageUpload } from '../../utils/upload.js';
 
 const router = express.Router();
 
@@ -88,8 +101,18 @@ router.post('/login', adminController);
  *             properties:
  *               title:
  *                 type: string
- *               content:
+ *               summary:
  *                 type: string
+ *               category:
+ *                 type: string
+ *               body:
+ *                 type: string
+ *               imageUrl:
+ *                 type: string
+ *                 description: Path of an image uploaded via POST /admin/media
+ *               published:
+ *                 type: boolean
+ *                 description: Unpublished news is hidden from the public GET /news
  *     responses:
  *       201:
  *         description: News created successfully
@@ -197,8 +220,18 @@ router.get('/news/:id', requireAdmin, getNewsController);
  *             properties:
  *               title:
  *                 type: string
- *               content:
+ *               summary:
  *                 type: string
+ *               category:
+ *                 type: string
+ *               body:
+ *                 type: string
+ *               imageUrl:
+ *                 type: string
+ *                 description: Path of an image uploaded via POST /admin/media
+ *               published:
+ *                 type: boolean
+ *                 description: Unpublished news is hidden from the public GET /news
  *     responses:
  *       200:
  *         description: News updated successfully
@@ -713,5 +746,195 @@ router.post('/admissions/:id/reject', requireAdmin, rejectAdmissionController);
  *         description: Internal server error
  */
 router.delete('/admissions/:id', requireAdmin, deleteAdmissionController);
+
+// ---------- Church website CMS ----------
+
+/**
+ * @swagger
+ * /admin/cms/schemas:
+ *   get:
+ *     summary: Field definitions of every church website section
+ *     description: Used by the admin portal to build each section's edit form.
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Section definitions (key, page, label, anchor, fixed, fields)
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/cms/schemas', requireAdmin, getSchemasController);
+
+/**
+ * @swagger
+ * /admin/cms/sections:
+ *   get:
+ *     summary: List church website sections (enabled and disabled)
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: string, enum: [layout, home, about, more, news, events] }
+ *     responses:
+ *       200:
+ *         description: Sections ordered by page then order
+ *       400:
+ *         description: Unknown page
+ *       401:
+ *         description: Unauthorized
+ */
+router.get('/cms/sections', requireAdmin, listSectionsController);
+
+/**
+ * @swagger
+ * /admin/cms/sections/order:
+ *   patch:
+ *     summary: Reorder the sections of a page
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [page, keys]
+ *             properties:
+ *               page: { type: string, example: about }
+ *               keys:
+ *                 type: array
+ *                 description: Every section key of the page, in the new order
+ *                 items: { type: string }
+ *     responses:
+ *       200:
+ *         description: The page's sections in their new order
+ *       400:
+ *         description: Invalid page or keys
+ */
+router.patch('/cms/sections/order', requireAdmin, reorderSectionsController);
+
+/**
+ * @swagger
+ * /admin/cms/sections/{key}:
+ *   get:
+ *     summary: Get one section
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: key
+ *         required: true
+ *         schema: { type: string, example: about.leadership }
+ *     responses:
+ *       200:
+ *         description: The section
+ *       404:
+ *         description: Not found
+ *   put:
+ *     summary: Update a section's content and/or turn it on or off
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: key
+ *         required: true
+ *         schema: { type: string }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               content:
+ *                 type: object
+ *                 description: Must match the section's fields (see /admin/cms/schemas). Unknown keys are dropped.
+ *               enabled:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: The updated section
+ *       400:
+ *         description: Invalid content, or tried to turn off a layout section
+ *       404:
+ *         description: Not found
+ */
+router.get('/cms/sections/:key', requireAdmin, getSectionController);
+router.put('/cms/sections/:key', requireAdmin, updateSectionController);
+
+/**
+ * @swagger
+ * /admin/cms/sections/{key}/reset:
+ *   post:
+ *     summary: Reset a section's content to the original default
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: key
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: The reset section
+ *       404:
+ *         description: Not found
+ */
+router.post('/cms/sections/:key/reset', requireAdmin, resetSectionController);
+
+/**
+ * @swagger
+ * /admin/media:
+ *   post:
+ *     summary: Upload an image to the media library
+ *     description: JPG, PNG, WEBP or GIF, at most 5 MB. The returned `url` can be used in any image field.
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [file]
+ *             properties:
+ *               file: { type: string, format: binary }
+ *               alt: { type: string }
+ *     responses:
+ *       201:
+ *         description: The media entry (id, url, filename, mimeType, size, alt, createdAt)
+ *       400:
+ *         description: Missing file, wrong type or too large
+ *   get:
+ *     summary: List the media library, newest first
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Media entries
+ */
+router.post('/media', requireAdmin, imageUpload.single('file'), uploadMediaController);
+router.get('/media', requireAdmin, listMediaController);
+
+/**
+ * @swagger
+ * /admin/media/{id}:
+ *   delete:
+ *     summary: Delete an image from the media library (and its file)
+ *     tags: [Church CMS Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Deleted
+ *       404:
+ *         description: Not found
+ */
+router.delete('/media/:id', requireAdmin, deleteMediaController);
 
 export default router;

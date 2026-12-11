@@ -26,6 +26,8 @@ model News {
   summary   String?
   category  String?
   body      String @db.Text
+  imageUrl  String?
+  published Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
@@ -123,4 +125,34 @@ model PassportPhoto {
   admissionId  String
   fileUrl      String
   admission    Admission @relation(fields: [admissionId], references: [id])
+}
+
+// ---------- Church website CMS ----------
+
+// One block of a public page (hero, beliefs, gallery, footer...).
+// `content` holds the section's text, image urls and item lists;
+// its shape is defined per key in src/cms/sectionSchemas.ts.
+model SiteSection {
+  id        String   @id @default(cuid())
+  site      String   @default("church")
+  page      String
+  key       String   @unique
+  label     String
+  enabled   Boolean  @default(true)
+  order     Int      @default(0)
+  content   Json
+  updatedAt DateTime @updatedAt
+
+  @@index([site, page])
+}
+
+// Images uploaded by admins, reusable across sections and news.
+model MediaAsset {
+  id        String   @id @default(cuid())
+  url       String
+  filename  String
+  mimeType  String
+  size      Int
+  alt       String?
+  createdAt DateTime @default(now())
 }

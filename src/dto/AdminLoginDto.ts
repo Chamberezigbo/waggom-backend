@@ -10,6 +10,8 @@ export interface NewsCreateDto {
   summary?: string;
   category?: string;
   body: string;
+  imageUrl?: string;
+  published?: boolean;
 }
 
 export interface NewsUpdateDto {
@@ -17,6 +19,8 @@ export interface NewsUpdateDto {
   summary?: string;
   category?: string;
   body?: string;
+  imageUrl?: string;
+  published?: boolean;
 }
 
 export interface EventCreateDto {
