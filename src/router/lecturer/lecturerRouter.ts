@@ -219,4 +219,70 @@ router.delete('/materials/:id', requireLecturer, c.deleteMaterial);
  */
 router.get('/offerings/:id/students', requireLecturer, c.classList);
 
+/**
+ * @swagger
+ * /lecturer/offerings/{id}/results:
+ *   get:
+ *     summary: Score sheet grouped by programme (each with its own assessment parts)
+ *     tags: [Lecturer]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid scores or incomplete sheet
+ *       404:
+ *         description: Not found (or not your course)
+ */
+router.get('/offerings/:id/results', requireLecturer, c.sheet);
+
+/**
+ * @swagger
+ * /lecturer/offerings/{id}/results:
+ *   put:
+ *     summary: Save scores as drafts (entries: registrationId and scores by part)
+ *     tags: [Lecturer]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid scores or incomplete sheet
+ *       404:
+ *         description: Not found (or not your course)
+ */
+router.put('/offerings/:id/results', requireLecturer, c.saveScores);
+
+/**
+ * @swagger
+ * /lecturer/offerings/{id}/results/submit:
+ *   post:
+ *     summary: Submit the completed sheet to the administrator for approval
+ *     tags: [Lecturer]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid scores or incomplete sheet
+ *       404:
+ *         description: Not found (or not your course)
+ */
+router.post('/offerings/:id/results/submit', requireLecturer, c.submitScores);
+
 export default router;

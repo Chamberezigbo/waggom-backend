@@ -342,6 +342,26 @@ model CourseRegistration {
   offeringId String
   offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
   createdAt  DateTime       @default(now())
+  result     Result?
 
   @@unique([studentId, offeringId])
+}
+
+/// A student's score and grade in one registered course.
+model Result {
+  id             String             @id @default(cuid())
+  registrationId String             @unique
+  registration   CourseRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  /// Score per assessment part, e.g. { "Continuous assessment": 24, "Examination": 51 }
+  scores         Json
+  total          Float?
+  grade          String?
+  points         Float?
+  /// draft (lecturer is entering), submitted (waiting for the admin) or approved (students can see it)
+  status         String             @default("draft")
+  /// Why the admin sent it back
+  note           String?            @db.Text
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  updatedAt      DateTime           @updatedAt
 }

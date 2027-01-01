@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma.js';
 import { BadRequestError, NotFoundError } from '../../utils/AppError.js';
+import { academicRecord } from '../resultsService.js';
 
 interface Me {
   id: string;
@@ -26,32 +27,41 @@ export async function getProfile(studentId: string) {
 
 /**
  * Courses the student may sign up for now: what the programme places in this level
- * and this semester number, that the administrator has opened as an offering.
+ * and this semester number, plus carryovers (failed courses) that are offered again,
+ * each checked against its prerequisites.
  */
 export async function getRegistration(me: Me) {
   const semester = await prisma.semester.findFirst({ where: { current: true }, select: { id: true, name: true, number: true, session: { select: { name: true } } } });
   if (!semester) return { semester: null, courses: [], totalUnits: 0 };
 
+  const record = await academicRecord(me.id);
+  const passed = new Set(record.passedCourseIds);
+  const carryIds = record.carryover.map((c) => c.courseId);
+
   const curriculum = await prisma.curriculumCourse.findMany({
     where: { levelId: me.levelId, semesterNumber: semester.number },
     select: { type: true, courseId: true },
   });
+  const typeOf = new Map<string, string>(curriculum.map((c) => [c.courseId, c.type]));
+  for (const id of carryIds) typeOf.set(id, 'carryover');
+
   const offerings = await prisma.courseOffering.findMany({
-    where: { semesterId: semester.id, courseId: { in: curriculum.map((c) => c.courseId) } },
+    where: { semesterId: semester.id, courseId: { in: [...typeOf.keys()] } },
     include: {
-      course: { select: { id: true, code: true, title: true, creditUnits: true } },
+      course: { select: { id: true, code: true, title: true, creditUnits: true, prerequisites: { select: { id: true, code: true } } } },
       lecturer: { select: { name: true, title: true } },
       registrations: { where: { studentId: me.id }, select: { id: true } },
     },
     orderBy: { course: { code: 'asc' } },
   });
-  const typeOf = new Map(curriculum.map((c) => [c.courseId, c.type]));
   const courses = offerings.map((o) => ({
     offeringId: o.id,
-    course: o.course,
+    course: { id: o.course.id, code: o.course.code, title: o.course.title, creditUnits: o.course.creditUnits },
     lecturer: o.lecturer,
     type: typeOf.get(o.courseId) ?? 'core',
     registered: o.registrations.length > 0,
+    // Prerequisites the student has not passed yet
+    missing: o.course.prerequisites.filter((p) => !passed.has(p.id)).map((p) => p.code),
   }));
   return { semester, courses, totalUnits: courses.filter((c) => c.registered).reduce((s, c) => s + c.course.creditUnits, 0) };
 }
@@ -66,7 +76,8 @@ async function eligibleOffering(me: Me, offeringId: string) {
 
 export async function register(me: Me, offeringId: string) {
   if (!offeringId) throw new BadRequestError('Choose a course');
-  await eligibleOffering(me, offeringId);
+  const found = await eligibleOffering(me, offeringId);
+  if (found.missing.length > 0 && !found.registered) throw new BadRequestError(`You must pass ${found.missing.join(', ')} before taking ${found.course.code}`);
   await prisma.courseRegistration.upsert({
     where: { studentId_offeringId: { studentId: me.id, offeringId } },
     create: { studentId: me.id, offeringId },
@@ -77,14 +88,15 @@ export async function register(me: Me, offeringId: string) {
 
 export async function registerAllCore(me: Me) {
   const reg = await getRegistration(me);
-  const core = reg.courses.filter((c) => c.type === 'core' && !c.registered);
+  // Carryovers count as core: they must be repeated. Courses with unmet prerequisites are skipped.
+  const core = reg.courses.filter((c) => c.type !== 'elective' && !c.registered && c.missing.length === 0);
   await prisma.courseRegistration.createMany({ data: core.map((c) => ({ studentId: me.id, offeringId: c.offeringId })), skipDuplicates: true });
   return getRegistration(me);
 }
 
 export async function drop(me: Me, offeringId: string) {
   const found = await eligibleOffering(me, offeringId);
-  if (found.type === 'core') throw new BadRequestError('Core courses cannot be dropped. Please speak to the administrator.');
+  if (found.type !== 'elective') throw new BadRequestError('Core and carryover courses cannot be dropped. Please speak to the administrator.');
   await prisma.courseRegistration.deleteMany({ where: { studentId: me.id, offeringId } });
   return getRegistration(me);
 }
@@ -125,4 +137,10 @@ export async function myCourse(studentId: string, offeringId: string) {
   });
   if (!reg) throw new NotFoundError('You are not registered for this course');
   return reg.offering;
+}
+
+/** Approved results by semester with GPA and CGPA, and any carryover courses. */
+export async function myResults(studentId: string) {
+  const { passedCourseIds: _passed, ...record } = await academicRecord(studentId);
+  return record;
 }

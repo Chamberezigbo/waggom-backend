@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAdmin } from '../../middleware/auth.js';
-import { gradingScales, courses, programmes, sessions, lecturers, offerings, studentsAdmin } from '../../controller/admin/academicAdminController.js';
+import { gradingScales, courses, programmes, sessions, lecturers, offerings, studentsAdmin, resultsAdmin } from '../../controller/admin/academicAdminController.js';
 
 const router = express.Router();
 // Every route here is for logged-in admins.
@@ -775,5 +775,73 @@ router.put('/students/:id', studentsAdmin.update);
  *         description: Conflict
  */
 router.post('/students/:id/reset-password', studentsAdmin.resetPassword);
+
+/**
+ * @swagger
+ * /admin/academics/results:
+ *   get:
+ *     summary: Courses with results waiting for approval (?all=true includes approved)
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ */
+router.get('/results', resultsAdmin.list);
+
+/**
+ * @swagger
+ * /admin/academics/offerings/{id}/results:
+ *   get:
+ *     summary: The score sheet of a course
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ */
+router.get('/offerings/:id/results', resultsAdmin.sheet);
+
+/**
+ * @swagger
+ * /admin/academics/offerings/{id}/results/approve:
+ *   post:
+ *     summary: Approve every submitted result of a course so students can see them
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ */
+router.post('/offerings/:id/results/approve', resultsAdmin.approve);
+
+/**
+ * @swagger
+ * /admin/academics/offerings/{id}/results/return:
+ *   post:
+ *     summary: Send submitted results back to the lecturer (body: note)
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ */
+router.post('/offerings/:id/results/return', resultsAdmin.returnBack);
 
 export default router;

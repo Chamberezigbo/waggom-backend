@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as academics from '../../service/admin/academicService.js';
+import * as results from '../../service/resultsService.js';
 import * as students from '../../service/admin/studentAdminService.js';
 
 type Handler = (req: Request) => Promise<unknown>;
@@ -72,4 +73,11 @@ export const studentsAdmin = {
   enrol: handle((req) => students.enrolStudent(body(req)), 201),
   update: handle((req) => students.updateStudent(id(req), body(req))),
   resetPassword: handle((req) => students.resetStudentPassword(id(req))),
+};
+
+export const resultsAdmin = {
+  list: handle((req) => results.listSubmissions(req.query.all === 'true')),
+  sheet: handle((req) => results.getSheet(id(req))),
+  approve: handle((req) => results.approveOffering(id(req))),
+  returnBack: handle((req) => results.returnOffering(id(req), body(req).note)),
 };

@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 import type { AuthRequest } from '../../middleware/auth.js';
 import * as lecturers from '../../service/lecturer/lecturerService.js';
+import * as results from '../../service/resultsService.js';
 
 type Handler = (req: AuthRequest) => Promise<unknown>;
 
@@ -22,6 +23,9 @@ export const lecturerController = {
   changePassword: handle((req) => lecturers.changePassword(me(req), body(req))),
   listOfferings: handle((req) => lecturers.listMyOfferings(me(req))),
   getOffering: handle((req) => lecturers.getMyOffering(me(req), id(req))),
+  sheet: handle((req) => lecturers.ownThen(me(req), id(req), () => results.getSheet(id(req)))),
+  saveScores: handle((req) => lecturers.ownThen(me(req), id(req), () => results.saveScores(id(req), body(req).entries))),
+  submitScores: handle((req) => lecturers.ownThen(me(req), id(req), () => results.submitScores(id(req)))),
   classList: handle((req) => lecturers.classList(me(req), id(req))),
   saveOutline: handle((req) => lecturers.saveOutline(me(req), id(req), body(req))),
   addMaterial: handle((req) => lecturers.addMaterial(me(req), id(req), body(req)), 201),

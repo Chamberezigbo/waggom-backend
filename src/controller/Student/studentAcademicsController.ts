@@ -25,6 +25,7 @@ export const studentAcademics = {
   register: handle((me, req) => academics.register(me, String(req.body?.offeringId ?? ''))),
   registerAllCore: handle((me) => academics.registerAllCore(me)),
   drop: handle((me, req) => academics.drop(me, id(req))),
+  results: handle((me) => academics.myResults(me.id)),
   myCourses: handle((me) => academics.myCourses(me.id)),
   myCourse: handle((me, req) => academics.myCourse(me.id, id(req))),
 };

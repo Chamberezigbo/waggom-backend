@@ -165,3 +165,9 @@ export async function classList(lecturerId: string, offeringId: string) {
   });
   return regs.map((r) => ({ studentId: r.student.id, matricNo: r.student.matricNo, ...r.student.admission }));
 }
+
+/** Runs `work` only if the offering belongs to this lecturer. */
+export async function ownThen<T>(lecturerId: string, offeringId: string, work: () => Promise<T>): Promise<T> {
+  await ownOffering(lecturerId, offeringId);
+  return work();
+}

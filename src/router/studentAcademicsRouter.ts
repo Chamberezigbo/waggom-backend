@@ -148,4 +148,19 @@ router.get('/courses', c.myCourses);
  */
 router.get('/courses/:id', c.myCourse);
 
+/**
+ * @swagger
+ * /students/academics/results:
+ *   get:
+ *     summary: My approved results by semester, with GPA, CGPA and carryovers
+ *     tags: [Student Academics]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Academic record
+ *       401:
+ *         description: Not logged in
+ */
+router.get('/results', c.results);
+
 export default router;
