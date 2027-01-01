@@ -5,11 +5,22 @@ import {
   SECTION_DEFS,
   getSectionDef,
   isCmsPage,
+  isCmsSite,
+  siteOf,
   validateContent,
+  type CmsSite,
 } from '../cms/sectionSchemas.js';
 import { SECTION_DEFAULTS } from '../cms/sectionDefaults.js';
 
-const SITE = 'church';
+/** Reads and validates a `site` request value. Missing means the church site. */
+export function parseSite(value: unknown): CmsSite {
+  if (value === undefined || value === '') return 'church';
+  if (!isCmsSite(value)) throw new BadRequestError('site must be "church" or "school"');
+  return value;
+}
+
+/** Layout keys look like `layout.header` (church) or `school.layout.header`. */
+const layoutName = (key: string) => key.replace(/^school\./, '').replace('layout.', '');
 
 type PublicSection = { key: string; order: number; anchor: string | null; content: unknown };
 
@@ -40,19 +51,21 @@ function toPublic(s: { key: string; order: number; content: Prisma.JsonValue }):
  * Returns the number of sections created.
  */
 export async function ensureSections(): Promise<number> {
-  const existing = await prisma.siteSection.findMany({ where: { site: SITE }, select: { key: true } });
+  const existing = await prisma.siteSection.findMany({ select: { key: true } });
   const have = new Set(existing.map((s) => s.key));
   const pageCounts = new Map<string, number>();
   let created = 0;
 
   for (const def of SECTION_DEFS) {
-    const order = pageCounts.get(def.page) ?? 0;
-    pageCounts.set(def.page, order + 1);
+    const site = siteOf(def);
+    const counterKey = `${site}:${def.page}`;
+    const order = pageCounts.get(counterKey) ?? 0;
+    pageCounts.set(counterKey, order + 1);
     if (have.has(def.key)) continue;
 
     await prisma.siteSection.create({
       data: {
-        site: SITE,
+        site,
         page: def.page,
         key: def.key,
         label: def.label,
@@ -68,10 +81,10 @@ export async function ensureSections(): Promise<number> {
 // ---------- Public ----------
 
 /** Enabled sections of one page, in display order. */
-export async function getPublicPage(page: string) {
-  if (!isCmsPage(page)) throw new NotFoundError(`Unknown page: ${page}`);
+export async function getPublicPage(page: string, site: CmsSite = 'church') {
+  if (!isCmsPage(page, site)) throw new NotFoundError(`Unknown page: ${page}`);
   const sections = await prisma.siteSection.findMany({
-    where: { site: SITE, page, enabled: true },
+    where: { site, page, enabled: true },
     orderBy: { order: 'asc' },
   });
   return { page, sections: sections.map(toPublic) };
@@ -81,9 +94,9 @@ export async function getPublicPage(page: string) {
  * Header, footer and SEO, plus the on/off state of every anchored section so
  * the navigation can hide links to sections that are turned off.
  */
-export async function getPublicLayout() {
+export async function getPublicLayout(site: CmsSite = 'church') {
   const sections = await prisma.siteSection.findMany({
-    where: { site: SITE },
+    where: { site },
     select: { key: true, page: true, enabled: true, order: true, content: true },
   });
 
@@ -93,7 +106,7 @@ export async function getPublicLayout() {
 
   for (const s of sections) {
     if (s.page === 'layout') {
-      if (s.enabled) layout[s.key.replace('layout.', '')] = withDefaults(s).content;
+      if (s.enabled) layout[layoutName(s.key)] = withDefaults(s).content;
       continue;
     }
     pages[s.page] = (pages[s.page] ?? false) || s.enabled;
@@ -105,14 +118,14 @@ export async function getPublicLayout() {
 
 // ---------- Admin ----------
 
-export function getSchemas() {
-  return SECTION_DEFS;
+export function getSchemas(site: CmsSite = 'church') {
+  return SECTION_DEFS.filter((d) => siteOf(d) === site);
 }
 
-export async function listSections(page?: string) {
-  if (page !== undefined && !isCmsPage(page)) throw new BadRequestError(`Unknown page: ${page}`);
+export async function listSections(page?: string, site: CmsSite = 'church') {
+  if (page !== undefined && !isCmsPage(page, site)) throw new BadRequestError(`Unknown page: ${page}`);
   const rows = await prisma.siteSection.findMany({
-    where: { site: SITE, ...(page ? { page } : {}) },
+    where: { site, ...(page ? { page } : {}) },
     orderBy: [{ page: 'asc' }, { order: 'asc' }],
   });
   return rows.map(withDefaults);
@@ -153,14 +166,14 @@ export async function resetSection(key: string) {
 }
 
 /** Sets the order of a page's sections. `keys` must list every section of that page exactly once. */
-export async function reorderSections(page: unknown, keys: unknown) {
-  if (typeof page !== 'string' || !isCmsPage(page) || page === 'layout') {
+export async function reorderSections(page: unknown, keys: unknown, site: CmsSite = 'church') {
+  if (typeof page !== 'string' || !isCmsPage(page, site) || page === 'layout') {
     throw new BadRequestError('A valid page is required');
   }
   if (!Array.isArray(keys) || !keys.every((k) => typeof k === 'string')) {
     throw new BadRequestError('keys must be a list of section keys');
   }
-  const current = await prisma.siteSection.findMany({ where: { site: SITE, page }, select: { key: true } });
+  const current = await prisma.siteSection.findMany({ where: { site, page }, select: { key: true } });
   const currentKeys = new Set(current.map((s) => s.key));
   if (keys.length !== currentKeys.size || new Set(keys).size !== keys.length || !keys.every((k) => currentKeys.has(k))) {
     throw new BadRequestError('keys must list every section of the page exactly once');
@@ -169,5 +182,5 @@ export async function reorderSections(page: unknown, keys: unknown) {
   await prisma.$transaction(
     (keys as string[]).map((key, order) => prisma.siteSection.update({ where: { key }, data: { order } })),
   );
-  return listSections(page);
+  return listSections(page, site);
 }

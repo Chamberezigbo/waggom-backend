@@ -9,6 +9,7 @@
  * image bundled with the frontend (/images/...).
  */
 import { BadRequestError } from '../utils/AppError.js';
+import { SCHOOL_DEFS } from './schoolSchemas.js';
 
 export type ScalarFieldType =
   | 'text'
@@ -43,6 +44,8 @@ export type Field = ScalarField | ListField;
 
 export interface SectionDef {
   key: string;
+  /** Which website the section belongs to. Church is the default. */
+  site?: CmsSite;
   page: CmsPage;
   label: string;
   /** Id of the DOM anchor the nav links scroll to, if any. */
@@ -52,8 +55,17 @@ export interface SectionDef {
   fields: Field[];
 }
 
-export const CMS_PAGES = ['layout', 'home', 'about', 'more', 'news', 'events'] as const;
+export const CMS_SITES = ['church', 'school'] as const;
+export type CmsSite = (typeof CMS_SITES)[number];
+
+export const CMS_PAGES = ['layout', 'home', 'about', 'academic', 'admission', 'more', 'news', 'events'] as const;
 export type CmsPage = (typeof CMS_PAGES)[number];
+
+/** Pages each website has. */
+export const SITE_PAGES: Record<CmsSite, readonly CmsPage[]> = {
+  church: ['layout', 'home', 'about', 'more', 'news', 'events'],
+  school: ['layout', 'home', 'about', 'academic', 'admission', 'more', 'news'],
+};
 
 const heading = (label = 'Heading'): ScalarField => ({ name: 'heading', label, type: 'text' });
 const intro = (label = 'Intro text'): ScalarField => ({ name: 'text', label, type: 'textarea' });
@@ -62,7 +74,7 @@ const quote: ScalarField[] = [
   { name: 'quoteRef', label: 'Scripture reference', type: 'text' },
 ];
 
-export const SECTION_DEFS: SectionDef[] = [
+const CHURCH_DEFS: SectionDef[] = [
   // ---------- Layout (shared by every page) ----------
   {
     key: 'layout.header',
@@ -568,14 +580,25 @@ export const SECTION_DEFS: SectionDef[] = [
   },
 ];
 
+/** Every editable section of both websites. */
+export const SECTION_DEFS: SectionDef[] = [...CHURCH_DEFS, ...SCHOOL_DEFS];
+
 const DEF_BY_KEY = new Map(SECTION_DEFS.map((d) => [d.key, d]));
 
 export function getSectionDef(key: string): SectionDef | undefined {
   return DEF_BY_KEY.get(key);
 }
 
-export function isCmsPage(page: string): page is CmsPage {
-  return (CMS_PAGES as readonly string[]).includes(page);
+export function isCmsSite(site: unknown): site is CmsSite {
+  return typeof site === 'string' && (CMS_SITES as readonly string[]).includes(site);
+}
+
+export function isCmsPage(page: string, site: CmsSite = 'church'): page is CmsPage {
+  return (SITE_PAGES[site] as readonly string[]).includes(page);
+}
+
+export function siteOf(def: SectionDef): CmsSite {
+  return def.site ?? 'church';
 }
 
 const MAX_TEXT = 20_000;
