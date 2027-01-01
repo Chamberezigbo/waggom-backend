@@ -13,8 +13,25 @@ const SITE = 'church';
 
 type PublicSection = { key: string; order: number; anchor: string | null; content: unknown };
 
+/**
+ * Fields that were added to a section after its row was first saved are filled
+ * in from the defaults, so new options show up (and can be edited) on sections
+ * that already exist. Fields the admin has saved, even empty ones, are kept.
+ */
+function withDefaults<T extends { key: string; content: Prisma.JsonValue }>(row: T): T {
+  const defaults = SECTION_DEFAULTS[row.key];
+  if (!defaults || typeof row.content !== 'object' || row.content === null || Array.isArray(row.content)) return row;
+  const saved = row.content as Record<string, unknown>;
+  const merged: Record<string, unknown> = { ...saved };
+  for (const [name, value] of Object.entries(defaults)) {
+    if (merged[name] === undefined) merged[name] = value;
+  }
+  return { ...row, content: merged as Prisma.JsonObject };
+}
+
 function toPublic(s: { key: string; order: number; content: Prisma.JsonValue }): PublicSection {
-  return { key: s.key, order: s.order, anchor: getSectionDef(s.key)?.anchor ?? null, content: s.content };
+  const row = withDefaults(s);
+  return { key: row.key, order: row.order, anchor: getSectionDef(row.key)?.anchor ?? null, content: row.content };
 }
 
 /**
@@ -76,7 +93,7 @@ export async function getPublicLayout() {
 
   for (const s of sections) {
     if (s.page === 'layout') {
-      if (s.enabled) layout[s.key.replace('layout.', '')] = s.content;
+      if (s.enabled) layout[s.key.replace('layout.', '')] = withDefaults(s).content;
       continue;
     }
     pages[s.page] = (pages[s.page] ?? false) || s.enabled;
@@ -94,16 +111,17 @@ export function getSchemas() {
 
 export async function listSections(page?: string) {
   if (page !== undefined && !isCmsPage(page)) throw new BadRequestError(`Unknown page: ${page}`);
-  return prisma.siteSection.findMany({
+  const rows = await prisma.siteSection.findMany({
     where: { site: SITE, ...(page ? { page } : {}) },
     orderBy: [{ page: 'asc' }, { order: 'asc' }],
   });
+  return rows.map(withDefaults);
 }
 
 export async function getSection(key: string) {
   const section = await prisma.siteSection.findUnique({ where: { key } });
   if (!section) throw new NotFoundError('Section not found');
-  return section;
+  return withDefaults(section);
 }
 
 export async function updateSection(key: string, input: { content?: unknown; enabled?: unknown }) {
