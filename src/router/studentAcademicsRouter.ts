@@ -1,3 +1,4 @@
+import { sendPdf } from '../controller/transcriptController.js';
 import express from 'express';
 import { requireStudent } from '../middleware/auth.js';
 import { studentAcademics as c } from '../controller/Student/studentAcademicsController.js';
@@ -162,5 +163,18 @@ router.get('/courses/:id', c.myCourse);
  *         description: Not logged in
  */
 router.get('/results', c.results);
+
+/**
+ * @swagger
+ * /students/academics/transcript:
+ *   get:
+ *     summary: Download my transcript (PDF with verification QR)
+ *     tags: [Student Academics]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: PDF file
+ */
+router.get('/transcript', sendPdf((req) => (req as unknown as { student: { id: string } }).student.id));
 
 export default router;

@@ -13,6 +13,7 @@ import eventRouter from './router/eventRouter.js';
 import studentRouter from './router/studentRouter.js'
 import contactRouter from './router/contactRouter.js'
 import cmsRouter from './router/cmsRouter.js'
+import publicAcademicsRouter from './router/publicAcademicsRouter.js'
 import newsRouter from './router/newsRouter.js'
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -37,6 +38,7 @@ app.use('/api/admissions', admissionRouter);
 app.use('/api/events', eventRouter);
 app.use('/api/contact-us', contactRouter);
 app.use('/api/cms', cmsRouter);
+app.use('/api/academics', publicAcademicsRouter);
 app.use('/api/news', newsRouter);
 app.use('/uploads', express.static('uploads', { 
   // Optional: force inline display for images

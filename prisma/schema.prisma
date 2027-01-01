@@ -332,6 +332,7 @@ model Student {
   passwordHash       String
   createdAt          DateTime             @default(now())
   registrations      CourseRegistration[]
+  transcripts        TranscriptIssue[]
 }
 
 /// A student signed up for a course being taught this semester.
@@ -345,6 +346,19 @@ model CourseRegistration {
   result     Result?
 
   @@unique([studentId, offeringId])
+}
+
+/// A transcript that was issued. The code in its QR lets anyone confirm it is genuine.
+model TranscriptIssue {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// What the transcript said when it was issued
+  snapshot  Json
+  issuedAt  DateTime @default(now())
+
+  @@index([studentId])
 }
 
 /// A student's score and grade in one registered course.

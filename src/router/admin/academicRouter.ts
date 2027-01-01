@@ -1,3 +1,4 @@
+import { sendPdf } from '../../controller/transcriptController.js';
 import express from 'express';
 import { requireAdmin } from '../../middleware/auth.js';
 import { gradingScales, courses, programmes, sessions, lecturers, offerings, studentsAdmin, resultsAdmin } from '../../controller/admin/academicAdminController.js';
@@ -843,5 +844,25 @@ router.post('/offerings/:id/results/approve', resultsAdmin.approve);
  *         description: Not found
  */
 router.post('/offerings/:id/results/return', resultsAdmin.returnBack);
+
+/**
+ * @swagger
+ * /admin/academics/students/{id}/transcript:
+ *   get:
+ *     summary: Issue and download a student's transcript as a PDF with a verification QR
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: PDF file
+ *       404:
+ *         description: Student not found
+ */
+router.get('/students/:id/transcript', sendPdf((req) => String(req.params.id)));
 
 export default router;
