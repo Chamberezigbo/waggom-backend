@@ -156,3 +156,127 @@ model MediaAsset {
   alt       String?
   createdAt DateTime @default(now())
 }
+
+// ---------- Academic setup (programmes, courses, sessions, lecturers) ----------
+
+/// A grading scale the admin defines. `bands` is a JSON array of
+/// { min, letter, points, remark }, highest `min` first.
+model GradingScale {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  bands      Json
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  programmes Programme[]
+}
+
+/// A course of study, e.g. B.Th (4 years) or Pastoral Care and Counselling (6 months).
+model Programme {
+  id             String           @id @default(cuid())
+  code           String           @unique
+  name           String
+  /// Certificate, Diploma, Bachelor, Master or Short course
+  award          String
+  durationMonths Int
+  description    String?          @db.Text
+  active         Boolean          @default(true)
+  /// Score components that add up to 100, e.g. [{ "name": "CA", "weight": 30 }, { "name": "Exam", "weight": 70 }]
+  assessment     Json?
+  gradingScaleId String?
+  gradingScale   GradingScale?    @relation(fields: [gradingScaleId], references: [id], onDelete: SetNull)
+  levels         ProgrammeLevel[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+/// One year (or stage) of a programme. Each level has its own number of semesters.
+model ProgrammeLevel {
+  id          String             @id @default(cuid())
+  programmeId String
+  programme   Programme          @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  name        String
+  order       Int
+  semesters   Int                @default(2)
+  courses     CurriculumCourse[]
+
+  @@unique([programmeId, order])
+}
+
+/// A course in the catalogue, reusable across programmes.
+model Course {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  title       String
+  description String?            @db.Text
+  creditUnits Int                @default(2)
+  /// Courses that must be passed first
+  prerequisites Course[]         @relation("CoursePrerequisites")
+  requiredFor   Course[]         @relation("CoursePrerequisites")
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  curriculum  CurriculumCourse[]
+  offerings   CourseOffering[]
+}
+
+/// Says which course is taken in which semester of which level.
+model CurriculumCourse {
+  id             String         @id @default(cuid())
+  levelId        String
+  level          ProgrammeLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semesterNumber Int
+  /// core or elective
+  type           String         @default("core")
+
+  @@unique([levelId, courseId])
+}
+
+model AcademicSession {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  startDate DateTime?
+  endDate   DateTime?
+  current   Boolean    @default(false)
+  semesters Semester[]
+}
+
+model Semester {
+  id        String           @id @default(cuid())
+  sessionId String
+  session   AcademicSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  number    Int
+  name      String
+  startDate DateTime?
+  endDate   DateTime?
+  current   Boolean          @default(false)
+  offerings CourseOffering[]
+
+  @@unique([sessionId, number])
+}
+
+model Lecturer {
+  id           String           @id @default(cuid())
+  name         String
+  title        String?
+  email        String           @unique
+  phone        String?
+  passwordHash String
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  offerings    CourseOffering[]
+}
+
+/// A course being taught in one semester, by one lecturer.
+model CourseOffering {
+  id         String    @id @default(cuid())
+  courseId   String
+  course     Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semesterId String
+  semester   Semester  @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  lecturerId String?
+  lecturer   Lecturer? @relation(fields: [lecturerId], references: [id], onDelete: SetNull)
+  createdAt  DateTime  @default(now())
+
+  @@unique([courseId, semesterId])
+}

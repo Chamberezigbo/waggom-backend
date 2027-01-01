@@ -4,6 +4,7 @@ import "dotenv/config";
 import { prisma } from "./config/prisma.js";
 import app from "./app.js";
 import { ensureSections } from "./service/cmsService.js";
+import { ensureAcademicDefaults } from "./service/admin/academicService.js";
 
 async function main() {
   try {
@@ -16,6 +17,12 @@ async function main() {
       if (created > 0) console.log(`CMS: created ${created} default section(s)`);
     } catch (err) {
       console.error("CMS: could not create default sections:", err);
+    }
+
+    try {
+      await ensureAcademicDefaults();
+    } catch (err) {
+      console.error("Academics: could not create defaults:", err);
     }
 
     const port = Number(process.env.PORT ?? 3000);
