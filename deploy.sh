@@ -14,7 +14,7 @@ rsync -az --delete \
 echo "==> Backup, install, migrate, build, restart"
 ssh "$HOST" bash -s <<'REMOTE'
 set -euo pipefail
-source /home/waggrtvc/nodevenv/server/22/bin/activate
+set +u; source /home/waggrtvc/nodevenv/server/22/bin/activate; set -u
 . ~/load_env.sh          # app env vars saved in cPanel (never printed)
 cd ~/server
 mkdir -p ~/backups
