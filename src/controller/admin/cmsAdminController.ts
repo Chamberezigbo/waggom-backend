@@ -6,17 +6,20 @@ import {
   updateSection,
   resetSection,
   reorderSections,
+  parseSite,
 } from '../../service/cmsService.js';
 import { createMedia, listMedia, deleteMedia } from '../../service/admin/mediaService.js';
 
-export const getSchemasController = (_req: Request, res: Response) => {
-  res.json({ success: true, data: getSchemas() });
+export const getSchemasController = (req: Request, res: Response, next: NextFunction) => {
+  try {
+    res.json({ success: true, data: getSchemas(parseSite(req.query.site)) });
+  } catch (err) { next(err); }
 };
 
 export const listSectionsController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const page = typeof req.query.page === 'string' ? req.query.page : undefined;
-    res.json({ success: true, data: await listSections(page) });
+    res.json({ success: true, data: await listSections(page, parseSite(req.query.site)) });
   } catch (err) { next(err); }
 };
 
@@ -42,7 +45,7 @@ export const resetSectionController = async (req: Request, res: Response, next: 
 export const reorderSectionsController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { page, keys } = req.body ?? {};
-    res.json({ success: true, data: await reorderSections(page, keys) });
+    res.json({ success: true, data: await reorderSections(page, keys, parseSite(req.query.site)) });
   } catch (err) { next(err); }
 };
 

@@ -7,12 +7,17 @@ const router = express.Router();
  * @swagger
  * /cms/layout:
  *   get:
- *     summary: Church website header, footer, SEO and navigation state
+ *     summary: Website header, footer, SEO and navigation state (church or school)
  *     description: >
  *       Returns the enabled layout sections (header, footer, seo) keyed by name,
  *       plus `nav` (the on/off state of every section that has a nav anchor) and
  *       `pages` (whether each page has at least one enabled section).
  *     tags: [Church CMS]
+ *     parameters:
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: Layout content
@@ -47,7 +52,7 @@ router.get('/layout', getPublicLayoutController);
  * @swagger
  * /cms/pages/{page}:
  *   get:
- *     summary: Enabled sections of a church website page, in display order
+ *     summary: Enabled sections of a website page, in display order (church or school)
  *     tags: [Church CMS]
  *     parameters:
  *       - in: path
@@ -55,7 +60,11 @@ router.get('/layout', getPublicLayoutController);
  *         required: true
  *         schema:
  *           type: string
- *           enum: [home, about, more, news, events]
+ *           enum: [home, about, academic, admission, more, news, events]
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: Page sections

@@ -753,10 +753,15 @@ router.delete('/admissions/:id', requireAdmin, deleteAdmissionController);
  * @swagger
  * /admin/cms/schemas:
  *   get:
- *     summary: Field definitions of every church website section
+ *     summary: Field definitions of every website section (church or school; school keys start with `school.`)
  *     description: Used by the admin portal to build each section's edit form.
  *     tags: [Church CMS Admin]
  *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: Section definitions (key, page, label, anchor, fixed, fields)
@@ -769,13 +774,17 @@ router.get('/cms/schemas', requireAdmin, getSchemasController);
  * @swagger
  * /admin/cms/sections:
  *   get:
- *     summary: List church website sections (enabled and disabled)
+ *     summary: List website sections (enabled and disabled)
  *     tags: [Church CMS Admin]
  *     security: [{ bearerAuth: [] }]
  *     parameters:
  *       - in: query
  *         name: page
- *         schema: { type: string, enum: [layout, home, about, more, news, events] }
+ *         schema: { type: string, enum: [layout, home, about, academic, admission, more, news, events] }
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: Sections ordered by page then order
@@ -793,6 +802,11 @@ router.get('/cms/sections', requireAdmin, listSectionsController);
  *     summary: Reorder the sections of a page
  *     tags: [Church CMS Admin]
  *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     requestBody:
  *       required: true
  *       content:

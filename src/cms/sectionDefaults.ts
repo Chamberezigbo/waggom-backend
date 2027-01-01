@@ -1,3 +1,6 @@
+import { SCHOOL_DEFAULTS } from './schoolDefaults.js';
+import { SHARED_SECTION_KEYS } from './sectionSchemas.js';
+
 /**
  * Default content for every church website section: the content the site
  * showed before it became admin-editable. Used by the seed (to create missing
@@ -6,7 +9,7 @@
  * Paths starting with /images/ point to images bundled with the church
  * frontend (wegom-frontend/public/images).
  */
-export const SECTION_DEFAULTS: Record<string, Record<string, unknown>> = {
+const CHURCH_DEFAULTS: Record<string, Record<string, unknown>> = {
   'layout.header': {
     logo: '/images/logo.png',
     logoAlt: 'WAGGOM logo',
@@ -313,4 +316,16 @@ export const SECTION_DEFAULTS: Record<string, Record<string, unknown>> = {
     heading: 'Events Calendar',
     text: 'Browse all upcoming events and plan your schedule',
   },
+};
+
+/** Defaults of every section of both websites (school keys start with `school.`). */
+/** The school's More and News sections start as copies of the church's; school defaults override them. */
+const SCHOOL_COPY_DEFAULTS = Object.fromEntries(
+  SHARED_SECTION_KEYS.map((key) => [`school.${key}`, structuredClone(CHURCH_DEFAULTS[key] ?? {})]),
+);
+
+export const SECTION_DEFAULTS: Record<string, Record<string, unknown>> = {
+  ...CHURCH_DEFAULTS,
+  ...SCHOOL_COPY_DEFAULTS,
+  ...SCHOOL_DEFAULTS,
 };
