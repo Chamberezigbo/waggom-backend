@@ -1,6 +1,6 @@
 import express from 'express';
 import { requireAdmin } from '../../middleware/auth.js';
-import { gradingScales, courses, programmes, sessions, lecturers, offerings } from '../../controller/admin/academicAdminController.js';
+import { gradingScales, courses, programmes, sessions, lecturers, offerings, studentsAdmin } from '../../controller/admin/academicAdminController.js';
 
 const router = express.Router();
 // Every route here is for logged-in admins.
@@ -670,5 +670,110 @@ router.put('/lecturers/:id', lecturers.update);
  *         description: Already exists or still in use
  */
 router.delete('/lecturers/:id', lecturers.remove);
+
+/**
+ * @swagger
+ * /admin/academics/students:
+ *   get:
+ *     summary: List students (query: programmeId, status, search)
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ *       409:
+ *         description: Conflict
+ */
+router.get('/students', studentsAdmin.list);
+
+/**
+ * @swagger
+ * /admin/academics/applicants:
+ *   get:
+ *     summary: Approved applicants not yet enrolled, with suggested programmes
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ *       409:
+ *         description: Conflict
+ */
+router.get('/applicants', studentsAdmin.applicants);
+
+/**
+ * @swagger
+ * /admin/academics/students:
+ *   post:
+ *     summary: Enrol an approved applicant (admissionId, programmeId, levelId). Returns the generated password once
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ *       409:
+ *         description: Conflict
+ */
+router.post('/students', studentsAdmin.enrol);
+
+/**
+ * @swagger
+ * /admin/academics/students/{id}:
+ *   put:
+ *     summary: Change a student programme, level or status
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ *       409:
+ *         description: Conflict
+ */
+router.put('/students/:id', studentsAdmin.update);
+
+/**
+ * @swagger
+ * /admin/academics/students/{id}/reset-password:
+ *   post:
+ *     summary: Generate a new password for a student (returned once)
+ *     tags: [Academics Admin]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Invalid input
+ *       404:
+ *         description: Not found
+ *       409:
+ *         description: Conflict
+ */
+router.post('/students/:id/reset-password', studentsAdmin.resetPassword);
 
 export default router;

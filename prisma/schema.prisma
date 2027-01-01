@@ -101,6 +101,7 @@ model Admission {
   education         Education[]
   certificates      Certificate[]
   passportPhotos    PassportPhoto[] // <-- add this line
+  student           Student?
 }
 
 model Education {
@@ -185,6 +186,7 @@ model Programme {
   gradingScaleId String?
   gradingScale   GradingScale?    @relation(fields: [gradingScaleId], references: [id], onDelete: SetNull)
   levels         ProgrammeLevel[]
+  students       Student[]
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
 }
@@ -198,6 +200,7 @@ model ProgrammeLevel {
   order       Int
   semesters   Int                @default(2)
   courses     CurriculumCourse[]
+  students    Student[]
 
   @@unique([programmeId, order])
 }
@@ -280,6 +283,7 @@ model CourseOffering {
   overview   String?   @db.Text
   weeks      OfferingWeek[]
   materials  Material[]
+  registrations CourseRegistration[]
   createdAt  DateTime  @default(now())
 
   @@unique([courseId, semesterId])
@@ -309,4 +313,35 @@ model Material {
   /// link, document, slides, video or reading
   kind       String         @default("link")
   createdAt  DateTime       @default(now())
+}
+
+// ---------- Students ----------
+
+/// An enrolled student: an approved applicant placed in a programme and level.
+model Student {
+  id                 String               @id @default(cuid())
+  admissionId        String               @unique
+  admission          Admission            @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  matricNo           String               @unique
+  programmeId        String
+  programme          Programme            @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  levelId            String
+  level              ProgrammeLevel       @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  /// active, suspended, graduated or withdrawn
+  status             String               @default("active")
+  passwordHash       String
+  createdAt          DateTime             @default(now())
+  registrations      CourseRegistration[]
+}
+
+/// A student signed up for a course being taught this semester.
+model CourseRegistration {
+  id         String         @id @default(cuid())
+  studentId  String
+  student    Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
+
+  @@unique([studentId, offeringId])
 }

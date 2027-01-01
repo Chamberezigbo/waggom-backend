@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import * as academics from '../../service/admin/academicService.js';
+import * as students from '../../service/admin/studentAdminService.js';
 
 type Handler = (req: Request) => Promise<unknown>;
 
@@ -61,4 +62,14 @@ export const offerings = {
   add: handle((req) => academics.addOffering(id(req), body(req)), 201),
   assign: handle((req) => academics.assignLecturer(id(req), body(req))),
   remove: handle((req) => academics.deleteOffering(id(req))),
+};
+
+const q = (req: Request, key: string) => (typeof req.query[key] === 'string' && req.query[key] ? (req.query[key] as string) : undefined);
+
+export const studentsAdmin = {
+  list: handle((req) => students.listStudents({ programmeId: q(req, 'programmeId'), status: q(req, 'status'), search: q(req, 'search') })),
+  applicants: handle(() => students.listApplicants()),
+  enrol: handle((req) => students.enrolStudent(body(req)), 201),
+  update: handle((req) => students.updateStudent(id(req), body(req))),
+  resetPassword: handle((req) => students.resetStudentPassword(id(req))),
 };

@@ -22,6 +22,7 @@ export const lecturerController = {
   changePassword: handle((req) => lecturers.changePassword(me(req), body(req))),
   listOfferings: handle((req) => lecturers.listMyOfferings(me(req))),
   getOffering: handle((req) => lecturers.getMyOffering(me(req), id(req))),
+  classList: handle((req) => lecturers.classList(me(req), id(req))),
   saveOutline: handle((req) => lecturers.saveOutline(me(req), id(req), body(req))),
   addMaterial: handle((req) => lecturers.addMaterial(me(req), id(req), body(req)), 201),
   updateMaterial: handle((req) => lecturers.updateMaterial(me(req), id(req), body(req))),

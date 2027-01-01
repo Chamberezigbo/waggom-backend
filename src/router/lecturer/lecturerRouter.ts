@@ -199,4 +199,24 @@ router.put('/materials/:id', requireLecturer, c.updateMaterial);
  */
 router.delete('/materials/:id', requireLecturer, c.deleteMaterial);
 
+/**
+ * @swagger
+ * /lecturer/offerings/{id}/students:
+ *   get:
+ *     summary: Students registered for the course
+ *     tags: [Lecturer]
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema: { type: string }
+ *     responses:
+ *       200:
+ *         description: Class list
+ *       404:
+ *         description: Not found (or not your course)
+ */
+router.get('/offerings/:id/students', requireLecturer, c.classList);
+
 export default router;

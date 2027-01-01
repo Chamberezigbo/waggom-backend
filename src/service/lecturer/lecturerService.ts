@@ -154,3 +154,14 @@ export async function deleteMaterial(lecturerId: string, id: string) {
   await prisma.material.delete({ where: { id } });
   return { success: true };
 }
+
+/** Students registered for one of the lecturer's courses. */
+export async function classList(lecturerId: string, offeringId: string) {
+  await ownOffering(lecturerId, offeringId);
+  const regs = await prisma.courseRegistration.findMany({
+    where: { offeringId },
+    include: { student: { select: { id: true, matricNo: true, admission: { select: { firstname: true, surname: true, otherNames: true } } } } },
+    orderBy: { student: { matricNo: 'asc' } },
+  });
+  return regs.map((r) => ({ studentId: r.student.id, matricNo: r.student.matricNo, ...r.student.admission }));
+}
