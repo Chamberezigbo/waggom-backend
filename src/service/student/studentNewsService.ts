@@ -27,7 +27,10 @@ export async function getNewsForStudent(query: StudentNewsQuery) {
 
   const search = (query.search ?? "").trim();
 
+  // Students belong to the school: its posts and the older shared ones, published only.
   const where = {
+    published: true,
+    site: { in: ['school', 'both'] as string[] },
     ...(categories.length > 0 ? { category: { in: categories } } : {}), // if empty -> ALL categories
     ...(search
       ? {

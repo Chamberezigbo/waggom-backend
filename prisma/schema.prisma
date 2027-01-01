@@ -28,8 +28,12 @@ model News {
   body      String @db.Text
   imageUrl  String?
   published Boolean  @default(true)
+  /// church, school, or both. Rows that existed before the split are "both" so nothing disappears.
+  site      String   @default("both")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([site, published])
 }
 
 model Event {
@@ -101,6 +105,7 @@ model Admission {
   education         Education[]
   certificates      Certificate[]
   passportPhotos    PassportPhoto[] // <-- add this line
+  student           Student?
 }
 
 model Education {
@@ -155,4 +160,226 @@ model MediaAsset {
   size      Int
   alt       String?
   createdAt DateTime @default(now())
+}
+
+// ---------- Academic setup (programmes, courses, sessions, lecturers) ----------
+
+/// A grading scale the admin defines. `bands` is a JSON array of
+/// { min, letter, points, remark }, highest `min` first.
+model GradingScale {
+  id         String      @id @default(cuid())
+  name       String      @unique
+  bands      Json
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  programmes Programme[]
+}
+
+/// A course of study, e.g. B.Th (4 years) or Pastoral Care and Counselling (6 months).
+model Programme {
+  id             String           @id @default(cuid())
+  code           String           @unique
+  name           String
+  /// Certificate, Diploma, Bachelor, Master or Short course
+  award          String
+  durationMonths Int
+  description    String?          @db.Text
+  active         Boolean          @default(true)
+  /// Score components that add up to 100, e.g. [{ "name": "CA", "weight": 30 }, { "name": "Exam", "weight": 70 }]
+  assessment     Json?
+  gradingScaleId String?
+  gradingScale   GradingScale?    @relation(fields: [gradingScaleId], references: [id], onDelete: SetNull)
+  levels         ProgrammeLevel[]
+  students       Student[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+}
+
+/// One year (or stage) of a programme. Each level has its own number of semesters.
+model ProgrammeLevel {
+  id          String             @id @default(cuid())
+  programmeId String
+  programme   Programme          @relation(fields: [programmeId], references: [id], onDelete: Cascade)
+  name        String
+  order       Int
+  semesters   Int                @default(2)
+  courses     CurriculumCourse[]
+  students    Student[]
+
+  @@unique([programmeId, order])
+}
+
+/// A course in the catalogue, reusable across programmes.
+model Course {
+  id          String             @id @default(cuid())
+  code        String             @unique
+  title       String
+  description String?            @db.Text
+  creditUnits Int                @default(2)
+  /// Courses that must be passed first
+  prerequisites Course[]         @relation("CoursePrerequisites")
+  requiredFor   Course[]         @relation("CoursePrerequisites")
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+  curriculum  CurriculumCourse[]
+  offerings   CourseOffering[]
+}
+
+/// Says which course is taken in which semester of which level.
+model CurriculumCourse {
+  id             String         @id @default(cuid())
+  levelId        String
+  level          ProgrammeLevel @relation(fields: [levelId], references: [id], onDelete: Cascade)
+  courseId       String
+  course         Course         @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semesterNumber Int
+  /// core or elective
+  type           String         @default("core")
+
+  @@unique([levelId, courseId])
+}
+
+model AcademicSession {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  startDate DateTime?
+  endDate   DateTime?
+  current   Boolean    @default(false)
+  semesters Semester[]
+}
+
+model Semester {
+  id        String           @id @default(cuid())
+  sessionId String
+  session   AcademicSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  number    Int
+  name      String
+  startDate DateTime?
+  endDate   DateTime?
+  current   Boolean          @default(false)
+  offerings CourseOffering[]
+
+  @@unique([sessionId, number])
+}
+
+model Lecturer {
+  id           String           @id @default(cuid())
+  name         String
+  title        String?
+  email        String           @unique
+  phone        String?
+  passwordHash String
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  offerings    CourseOffering[]
+}
+
+/// A course being taught in one semester, by one lecturer.
+model CourseOffering {
+  id         String    @id @default(cuid())
+  courseId   String
+  course     Course    @relation(fields: [courseId], references: [id], onDelete: Restrict)
+  semesterId String
+  semester   Semester  @relation(fields: [semesterId], references: [id], onDelete: Cascade)
+  lecturerId String?
+  lecturer   Lecturer? @relation(fields: [lecturerId], references: [id], onDelete: SetNull)
+  /// Course outline written by the lecturer
+  overview   String?   @db.Text
+  weeks      OfferingWeek[]
+  materials  Material[]
+  registrations CourseRegistration[]
+  createdAt  DateTime  @default(now())
+
+  @@unique([courseId, semesterId])
+}
+
+/// One week of the course outline.
+model OfferingWeek {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  number     Int
+  topic      String
+  details    String?        @db.Text
+
+  @@unique([offeringId, number])
+}
+
+/// A link a lecturer shares with the students of a course.
+model Material {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  /// Which outline week it belongs to; empty means the whole course
+  weekNumber Int?
+  title      String
+  url        String         @db.VarChar(1000)
+  /// link, document, slides, video or reading
+  kind       String         @default("link")
+  createdAt  DateTime       @default(now())
+}
+
+// ---------- Students ----------
+
+/// An enrolled student: an approved applicant placed in a programme and level.
+model Student {
+  id                 String               @id @default(cuid())
+  admissionId        String               @unique
+  admission          Admission            @relation(fields: [admissionId], references: [id], onDelete: Restrict)
+  matricNo           String               @unique
+  programmeId        String
+  programme          Programme            @relation(fields: [programmeId], references: [id], onDelete: Restrict)
+  levelId            String
+  level              ProgrammeLevel       @relation(fields: [levelId], references: [id], onDelete: Restrict)
+  /// active, suspended, graduated or withdrawn
+  status             String               @default("active")
+  passwordHash       String
+  createdAt          DateTime             @default(now())
+  registrations      CourseRegistration[]
+  transcripts        TranscriptIssue[]
+}
+
+/// A student signed up for a course being taught this semester.
+model CourseRegistration {
+  id         String         @id @default(cuid())
+  studentId  String
+  student    Student        @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
+  result     Result?
+
+  @@unique([studentId, offeringId])
+}
+
+/// A transcript that was issued. The code in its QR lets anyone confirm it is genuine.
+model TranscriptIssue {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  /// What the transcript said when it was issued
+  snapshot  Json
+  issuedAt  DateTime @default(now())
+
+  @@index([studentId])
+}
+
+/// A student's score and grade in one registered course.
+model Result {
+  id             String             @id @default(cuid())
+  registrationId String             @unique
+  registration   CourseRegistration @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  /// Score per assessment part, e.g. { "Continuous assessment": 24, "Examination": 51 }
+  scores         Json
+  total          Float?
+  grade          String?
+  points         Float?
+  /// draft (lecturer is entering), submitted (waiting for the admin) or approved (students can see it)
+  status         String             @default("draft")
+  /// Why the admin sent it back
+  note           String?            @db.Text
+  submittedAt    DateTime?
+  approvedAt     DateTime?
+  updatedAt      DateTime           @updatedAt
 }

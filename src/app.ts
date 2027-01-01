@@ -4,12 +4,16 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 
 import authRouter from "./router/admin/adminRouter.js";
+import studentAcademicsRouter from "./router/studentAcademicsRouter.js";
+import lecturerRouter from "./router/lecturer/lecturerRouter.js";
+import academicRouter from "./router/admin/academicRouter.js";
 import testimonyRouter from './router/testimonyRouter.js';
 import admissionRouter from './router/admissionRouter.js';
 import eventRouter from './router/eventRouter.js';
 import studentRouter from './router/studentRouter.js'
 import contactRouter from './router/contactRouter.js'
 import cmsRouter from './router/cmsRouter.js'
+import publicAcademicsRouter from './router/publicAcademicsRouter.js'
 import newsRouter from './router/newsRouter.js'
 import { errorHandler } from "./middleware/errorHandler.js";
 
@@ -24,6 +28,9 @@ app.use(cors({
 app.use(express.json());
 // Swagger endpoint
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use("/api/admin/academics", academicRouter);
+app.use("/api/lecturer", lecturerRouter);
+app.use("/api/students/academics", studentAcademicsRouter);
 app.use("/api/admin", authRouter);
 app.use("/api/students", studentRouter);
 app.use('/api/testimonies', testimonyRouter);
@@ -31,6 +38,7 @@ app.use('/api/admissions', admissionRouter);
 app.use('/api/events', eventRouter);
 app.use('/api/contact-us', contactRouter);
 app.use('/api/cms', cmsRouter);
+app.use('/api/academics', publicAcademicsRouter);
 app.use('/api/news', newsRouter);
 app.use('/uploads', express.static('uploads', { 
   // Optional: force inline display for images

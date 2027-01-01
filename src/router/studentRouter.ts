@@ -1,5 +1,5 @@
 import express from 'express';
-import { studentLoginController } from '../controller/Student/studentAuthController.js';
+import { studentLoginController, studentChangePasswordController } from '../controller/Student/studentAuthController.js';
 // auth middleware
 import { requireStudent } from '../middleware/auth.js';
 import { getStudentNewsController, getStudentEventsController } from '../controller/Student/studentNewsController.js';
@@ -84,6 +84,23 @@ const router = express.Router();
  *         description: Internal server error
  */
 router.post('/login', studentLoginController);
+
+/**
+ * @swagger
+ * /students/password:
+ *   put:
+ *     summary: Change my password (currentPassword, newPassword)
+ *     tags: [Student]
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: Password changed
+ *       400:
+ *         description: New password too short
+ *       401:
+ *         description: Current password is wrong
+ */
+router.put('/password', requireStudent, studentChangePasswordController);
 
 /**
  * @swagger
