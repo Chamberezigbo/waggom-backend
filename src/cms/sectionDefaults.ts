@@ -1,4 +1,5 @@
 import { SCHOOL_DEFAULTS } from './schoolDefaults.js';
+import { SHARED_SECTION_KEYS } from './sectionSchemas.js';
 
 /**
  * Default content for every church website section: the content the site
@@ -318,4 +319,13 @@ const CHURCH_DEFAULTS: Record<string, Record<string, unknown>> = {
 };
 
 /** Defaults of every section of both websites (school keys start with `school.`). */
-export const SECTION_DEFAULTS: Record<string, Record<string, unknown>> = { ...CHURCH_DEFAULTS, ...SCHOOL_DEFAULTS };
+/** The school's More and News sections start as copies of the church's; school defaults override them. */
+const SCHOOL_COPY_DEFAULTS = Object.fromEntries(
+  SHARED_SECTION_KEYS.map((key) => [`school.${key}`, structuredClone(CHURCH_DEFAULTS[key] ?? {})]),
+);
+
+export const SECTION_DEFAULTS: Record<string, Record<string, unknown>> = {
+  ...CHURCH_DEFAULTS,
+  ...SCHOOL_COPY_DEFAULTS,
+  ...SCHOOL_DEFAULTS,
+};

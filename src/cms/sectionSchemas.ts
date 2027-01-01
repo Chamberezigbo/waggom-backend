@@ -35,7 +35,8 @@ export interface ListField {
   label: string;
   type: 'list';
   itemLabel: string;
-  fields: ScalarField[];
+  /** Fields of each item. A list may hold one more list (e.g. a department's courses). */
+  fields: Field[];
   max?: number;
   help?: string;
 }
@@ -58,13 +59,24 @@ export interface SectionDef {
 export const CMS_SITES = ['church', 'school'] as const;
 export type CmsSite = (typeof CMS_SITES)[number];
 
-export const CMS_PAGES = ['layout', 'home', 'about', 'academic', 'admission', 'more', 'news', 'events'] as const;
+export const CMS_PAGES = [
+  'layout',
+  'home',
+  'about',
+  'academic',
+  'admission',
+  'calendar',
+  'policies',
+  'more',
+  'news',
+  'events',
+] as const;
 export type CmsPage = (typeof CMS_PAGES)[number];
 
 /** Pages each website has. */
 export const SITE_PAGES: Record<CmsSite, readonly CmsPage[]> = {
   church: ['layout', 'home', 'about', 'more', 'news', 'events'],
-  school: ['layout', 'home', 'about', 'academic', 'admission', 'more', 'news'],
+  school: ['layout', 'home', 'about', 'academic', 'admission', 'calendar', 'policies', 'more', 'news'],
 };
 
 const heading = (label = 'Heading'): ScalarField => ({ name: 'heading', label, type: 'text' });
@@ -580,8 +592,19 @@ const CHURCH_DEFS: SectionDef[] = [
   },
 ];
 
+/**
+ * The school's More and News pages are the same as the church's, so they reuse
+ * the church section definitions under `school.` keys.
+ */
+export const SHARED_SECTION_KEYS = ['more.support', 'more.testimonies', 'more.gallery', 'more.contact', 'news.header'];
+const SCHOOL_COPIES: SectionDef[] = CHURCH_DEFS.filter((d) => SHARED_SECTION_KEYS.includes(d.key)).map((d) => ({
+  ...d,
+  key: `school.${d.key}`,
+  site: 'school' as const,
+}));
+
 /** Every editable section of both websites. */
-export const SECTION_DEFS: SectionDef[] = [...CHURCH_DEFS, ...SCHOOL_DEFS];
+export const SECTION_DEFS: SectionDef[] = [...CHURCH_DEFS, ...SCHOOL_DEFS, ...SCHOOL_COPIES];
 
 const DEF_BY_KEY = new Map(SECTION_DEFS.map((d) => [d.key, d]));
 
