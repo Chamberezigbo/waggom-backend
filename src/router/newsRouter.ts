@@ -15,6 +15,10 @@ const router = express.Router();
  *         name: category
  *         schema: { type: string }
  *         description: Only news with this category
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: Published news, newest first
@@ -40,7 +44,7 @@ const router = express.Router();
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const category = typeof req.query.category === 'string' && req.query.category ? req.query.category : undefined;
-    res.json({ success: true, data: await listPublishedNews(category) });
+    res.json({ success: true, data: await listPublishedNews(category, req.query.site) });
   } catch (err) { next(err); }
 });
 
@@ -55,6 +59,10 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
  *         name: id
  *         required: true
  *         schema: { type: string }
+ *       - in: query
+ *         name: site
+ *         description: Which website. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: The news post
@@ -63,7 +71,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
  */
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    res.json({ success: true, data: await getPublishedNews(req.params.id as string) });
+    res.json({ success: true, data: await getPublishedNews(req.params.id as string, req.query.site) });
   } catch (err) { next(err); }
 });
 

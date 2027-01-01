@@ -1,6 +1,10 @@
 import { prisma } from '../../config/prisma.js';
 import type { NewsCreateDto,NewsUpdateDto } from '../../dto/AdminLoginDto.js';
 import { NotFoundError } from '../../utils/AppError.js';
+import { parseSite } from '../cmsService.js';
+
+/** A site sees its own posts plus the older posts marked for both. */
+const visibleTo = (site: unknown) => ({ site: { in: [parseSite(site), 'both'] } });
 
 // Only these fields may be written from a request body.
 function pickNewsFields<T extends NewsUpdateDto>(dto: T) {
@@ -15,8 +19,8 @@ function pickNewsFields<T extends NewsUpdateDto>(dto: T) {
   return data;
 }
 
-export async function createNews(dto: NewsCreateDto) {
-  const news = await prisma.news.create({ data: { ...pickNewsFields(dto), title: dto.title, body: dto.body } });
+export async function createNews(dto: NewsCreateDto, site?: unknown) {
+  const news = await prisma.news.create({ data: { ...pickNewsFields(dto), title: dto.title, body: dto.body, site: parseSite(site) } });
   return news;
 }
 
@@ -26,8 +30,8 @@ export async function getNews(id: string) {
   return news;
 }
 
-export async function listNews() {
-  return prisma.news.findMany({ orderBy: { createdAt: 'desc' } });
+export async function listNews(site?: unknown) {
+  return prisma.news.findMany({ where: visibleTo(site), orderBy: { createdAt: 'desc' } });
 }
 
 export async function updateNews(id: string, dto: NewsUpdateDto) {
@@ -45,15 +49,15 @@ export async function deleteNews(id: string) {
 
 // ---------- Public (published news only) ----------
 
-export async function listPublishedNews(category?: string) {
+export async function listPublishedNews(category?: string, site?: unknown) {
   return prisma.news.findMany({
-    where: { published: true, ...(category ? { category } : {}) },
+    where: { published: true, ...visibleTo(site), ...(category ? { category } : {}) },
     orderBy: { createdAt: 'desc' },
   });
 }
 
-export async function getPublishedNews(id: string) {
-  const news = await prisma.news.findFirst({ where: { id, published: true } });
+export async function getPublishedNews(id: string, site?: unknown) {
+  const news = await prisma.news.findFirst({ where: { id, published: true, ...visibleTo(site) } });
   if (!news) throw new NotFoundError('News not found');
   return news;
 }

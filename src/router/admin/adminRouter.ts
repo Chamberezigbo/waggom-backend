@@ -90,8 +90,13 @@ router.post('/login', adminController);
  * /admin/news:
  *   post:
  *     summary: Create news
- *     description: Creates a new news item.
+ *     description: Creates a new news item for the website named by `site`.
  *     tags: [News]
+ *     parameters:
+ *       - in: query
+ *         name: site
+ *         description: Which website the news belongs to. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     requestBody:
  *       required: true
  *       content:
@@ -137,8 +142,13 @@ router.post('/news', requireAdmin, createNewsController);
  * /admin/news:
  *   get:
  *     summary: List news
- *     description: Retrieves a list of news items.
+ *     description: Retrieves the news items of the website named by `site` (plus older items shared by both).
  *     tags: [News]
+ *     parameters:
+ *       - in: query
+ *         name: site
+ *         description: Which website the news belongs to. Defaults to church.
+ *         schema: { type: string, enum: [church, school], default: church }
  *     responses:
  *       200:
  *         description: A list of news items retrieved successfully

@@ -8,19 +8,21 @@ import {
 } from '../../service/admin/newsService.js';
 import type { NewsCreateDto,NewsUpdateDto } from '../../dto/AdminLoginDto.js';
 
+const siteOf = (req: Request) => req.query.site;
+
 export const createNewsController = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const dto = req.body as NewsCreateDto;
-    const result = await createNews(dto);
+    const result = await createNews(dto, siteOf(req));
     res.status(201).json({ success: true, data: result });
   } catch (err) {
     next(err);
   }
 };
 
-export const listNewsController = async (_req: Request, res: Response, next: NextFunction) => {
+export const listNewsController = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const result = await listNews();
+    const result = await listNews(siteOf(req));
     res.json({ success: true, data: result });
   } catch (err) { next(err); }
 };

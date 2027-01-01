@@ -28,8 +28,12 @@ model News {
   body      String @db.Text
   imageUrl  String?
   published Boolean  @default(true)
+  /// church, school, or both. Rows that existed before the split are "both" so nothing disappears.
+  site      String   @default("both")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([site, published])
 }
 
 model Event {
