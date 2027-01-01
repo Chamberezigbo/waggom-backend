@@ -4,6 +4,7 @@ import swaggerUi from "swagger-ui-express";
 import swaggerSpec from "./config/swagger.js";
 
 import authRouter from "./router/admin/adminRouter.js";
+import lecturerRouter from "./router/lecturer/lecturerRouter.js";
 import academicRouter from "./router/admin/academicRouter.js";
 import testimonyRouter from './router/testimonyRouter.js';
 import admissionRouter from './router/admissionRouter.js';
@@ -26,6 +27,7 @@ app.use(express.json());
 // Swagger endpoint
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use("/api/admin/academics", academicRouter);
+app.use("/api/lecturer", lecturerRouter);
 app.use("/api/admin", authRouter);
 app.use("/api/students", studentRouter);
 app.use('/api/testimonies', testimonyRouter);

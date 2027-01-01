@@ -276,7 +276,37 @@ model CourseOffering {
   semester   Semester  @relation(fields: [semesterId], references: [id], onDelete: Cascade)
   lecturerId String?
   lecturer   Lecturer? @relation(fields: [lecturerId], references: [id], onDelete: SetNull)
+  /// Course outline written by the lecturer
+  overview   String?   @db.Text
+  weeks      OfferingWeek[]
+  materials  Material[]
   createdAt  DateTime  @default(now())
 
   @@unique([courseId, semesterId])
+}
+
+/// One week of the course outline.
+model OfferingWeek {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  number     Int
+  topic      String
+  details    String?        @db.Text
+
+  @@unique([offeringId, number])
+}
+
+/// A link a lecturer shares with the students of a course.
+model Material {
+  id         String         @id @default(cuid())
+  offeringId String
+  offering   CourseOffering @relation(fields: [offeringId], references: [id], onDelete: Cascade)
+  /// Which outline week it belongs to; empty means the whole course
+  weekNumber Int?
+  title      String
+  url        String         @db.VarChar(1000)
+  /// link, document, slides, video or reading
+  kind       String         @default("link")
+  createdAt  DateTime       @default(now())
 }
